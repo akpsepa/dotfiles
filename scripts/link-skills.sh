@@ -9,27 +9,33 @@ set -euo pipefail
 SKILLS="$(cd "$(dirname "$0")/../skills" && pwd)"
 CLAUDE_DIR="$HOME/.claude/skills"
 
+# Link $2 -> $1 unless $2 is a real folder or a symlink pointing outside dotfiles/skills.
+link_skill() {
+  local src="$1" target="$2" label="$3" dest
+  if [ -L "$target" ]; then
+    dest="$(readlink "$target")"
+    if [ "$dest" != "$SKILLS" ] && [[ "$dest" != "$SKILLS/"* ]]; then
+      echo "skipped $label: an existing link points to $dest" >&2
+      return
+    fi
+  elif [ -e "$target" ]; then
+    echo "skipped $label: a real folder already exists there" >&2
+    return
+  fi
+  ln -sfn "$src" "$target"
+  echo "linked $label"
+}
+
 # Codex, Opencode, Pi
 mkdir -p "$HOME/.agents"
-if [ -L "$HOME/.agents/skills" ] || [ ! -e "$HOME/.agents/skills" ]; then
-  ln -sfn "$SKILLS" "$HOME/.agents/skills"
-  echo "linked ~/.agents/skills"
-else
-  echo "skipped ~/.agents/skills: a real folder already exists there" >&2
-fi
+link_skill "$SKILLS" "$HOME/.agents/skills" "~/.agents/skills"
 
 # Claude Code
 mkdir -p "$CLAUDE_DIR"
 for dir in "$SKILLS"/*/; do
   [ -f "$dir/SKILL.md" ] || continue
   name="$(basename "$dir")"
-  target="$CLAUDE_DIR/$name"
-  if [ -L "$target" ] || [ ! -e "$target" ]; then
-    ln -sfn "${dir%/}" "$target"
-    echo "linked ~/.claude/skills/$name"
-  else
-    echo "skipped ~/.claude/skills/$name: a real folder already exists there" >&2
-  fi
+  link_skill "${dir%/}" "$CLAUDE_DIR/$name" "~/.claude/skills/$name"
 done
 
 # Remove Claude links to skills that were deleted from dotfiles
