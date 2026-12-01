@@ -73,6 +73,9 @@ if [ -f AGENTS.md ]; then
     fi
   elif [ ! -e CLAUDE.md ]; then
     link_claude
+  elif [ -L AGENTS.md ]; then
+    echo "ACTION NEEDED  CLAUDE.md is a real file and AGENTS.md is a symlink ($(readlink AGENTS.md)); make AGENTS.md the real file, then re-run"
+    NEEDS=1
   elif [ ! -s CLAUDE.md ] || cmp -s CLAUDE.md AGENTS.md; then
     rm CLAUDE.md && link_claude
   elif [ "$FORCE" = 1 ]; then
